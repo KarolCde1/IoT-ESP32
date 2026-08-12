@@ -1,0 +1,567 @@
+
+<h2 class="sr-only">Sistema de monitoreo psicrométrico cadena de frío leche caprina Tumbes — estado de alerta crítica HACCP por temperatura elevada, panel de control y telemetría MQTT.</h2>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.shell{display:flex;background:#0d0f14;border-radius:14px;overflow:hidden;font-size:13px;color:#f1f5f9;min-height:680px}
+.sidebar{width:52px;background:#111318;border-right:0.5px solid rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:4px;flex-shrink:0}
+.ni{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;color:#64748b;border:0.5px solid transparent;transition:all .15s;position:relative}
+.ni:hover{color:#38bdf8;background:rgba(56,189,248,.07)}
+.ni.active{color:#38bdf8;background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.28)}
+.ni.active::before{content:'';position:absolute;left:-1px;top:50%;transform:translateY(-50%);width:3px;height:20px;background:#38bdf8;border-radius:0 3px 3px 0}
+.nsep{width:22px;height:0.5px;background:rgba(255,255,255,.06);margin:4px 0}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:#111318;border-bottom:0.5px solid rgba(255,255,255,.07);padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tb-title{font-size:13px;font-weight:500;color:#f1f5f9}
+.tb-sub{font-size:10px;color:#475569;letter-spacing:.04em}
+.tb-spacer{flex:1}
+.pill{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500;border:0.5px solid;transition:all .25s}
+.pill-green{background:rgba(52,211,153,.1);color:#34d399;border-color:rgba(52,211,153,.28)}
+.pill-blue{background:rgba(56,189,248,.1);color:#38bdf8;border-color:rgba(56,189,248,.28)}
+.pill-purple{background:rgba(167,139,250,.1);color:#a78bfa;border-color:rgba(167,139,250,.28)}
+.pill-danger{background:rgba(226,75,74,.16);color:#f87171;border-color:rgba(226,75,74,.5);box-shadow:0 0 10px rgba(226,75,74,.25);animation:pulse-danger 1.4s ease-in-out infinite}
+@keyframes pulse-danger{0%,100%{box-shadow:0 0 6px rgba(226,75,74,.2)}50%{box-shadow:0 0 14px rgba(226,75,74,.5)}}
+.dot-pulse{width:7px;height:7px;border-radius:50%;background:#34d399;animation:pdot 2s ease-in-out infinite;flex-shrink:0}
+.dot-pulse.danger{background:#f87171;animation:pdot 0.8s ease-in-out infinite}
+@keyframes pdot{0%,100%{opacity:1}50%{opacity:.25}}
+.content{flex:1;padding:12px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+
+.hero{background:#13161e;border:0.5px solid rgba(56,189,248,.22);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;transition:all .3s}
+.hero.danger{border-color:rgba(226,75,74,.4);background:#1a1014}
+.hero-icon{width:32px;height:32px;border-radius:8px;background:rgba(56,189,248,.1);border:0.5px solid rgba(56,189,248,.25);display:flex;align-items:center;justify-content:center;color:#38bdf8;font-size:16px;flex-shrink:0;transition:all .3s}
+.hero-icon.danger{background:rgba(226,75,74,.12);border-color:rgba(226,75,74,.35);color:#f87171}
+.hero-body{flex:1}
+.hero-body p:first-child{font-size:13px;font-weight:500;color:#38bdf8;transition:color .3s}
+.hero-body p:first-child.danger{color:#f87171}
+.hero-body p:last-child{font-size:11px;color:#64748b;margin-top:2px}
+.ts-row{font-size:11px;color:#64748b;display:flex;align-items:center;gap:4px}
+
+.haccp-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.haccp-card{background:#13161e;border:0.5px solid rgba(255,255,255,.08);border-radius:9px;padding:9px 10px;transition:all .3s}
+.haccp-card.danger{border-color:rgba(226,75,74,.35);background:#1a1014}
+.haccp-label{font-size:10px;color:#64748b;letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px;display:flex;align-items:center;gap:4px}
+.haccp-val{font-size:16px;font-weight:500;color:#34d399;transition:color .3s}
+.haccp-val.warn{color:#fb923c}
+.haccp-val.danger{color:#f87171}
+.haccp-sub{font-size:10px;color:#64748b;margin-top:2px}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:#13161e;border:0.5px solid rgba(255,255,255,.08);border-radius:10px;padding:12px 14px}
+.card-title{font-size:11px;font-weight:500;color:#64748b;letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:5px}
+
+.m-label{font-size:11px;color:#94a3b8;margin-bottom:4px}
+.m-val{font-size:22px;font-weight:500;line-height:1;margin-bottom:6px;transition:color .3s,text-shadow .3s}
+.m-val.blue{color:#38bdf8}
+.m-val.amber{color:#fb923c}
+.m-val.teal{color:#5dcaa5}
+.m-val.danger{color:#f87171;text-shadow:0 0 12px rgba(248,113,113,.4)}
+.bar-track{height:6px;border-radius:3px;background:rgba(255,255,255,.06);margin-bottom:5px;overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:3px;transition:width .7s ease,background .3s}
+.bar-blue{background:linear-gradient(90deg,#0ea5e9,#38bdf8)}
+.bar-amber{background:linear-gradient(90deg,#ea580c,#fb923c)}
+.bar-danger{background:linear-gradient(90deg,#dc2626,#f87171);box-shadow:0 0 8px rgba(248,113,113,.5);animation:bar-glow 1.2s ease-in-out infinite}
+@keyframes bar-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+.range-labels{display:flex;justify-content:space-between;font-size:10px;color:#475569;margin-bottom:2px}
+.m-sub{font-size:11px;color:#64748b;transition:color .3s}
+.m-sub.danger{color:#f87171}
+
+/* Density blocks */
+.density{font-family:var(--font-mono,'monospace');font-size:13px;letter-spacing:1px;line-height:1;margin-bottom:5px;white-space:nowrap;overflow:hidden}
+.d-full{color:#38bdf8}
+.d-mid{color:#0ea5e9;opacity:.55}
+.d-low{color:#1e3a4f;opacity:.6}
+.density.amber .d-full{color:#fb923c}
+.density.amber .d-mid{color:#ea580c;opacity:.55}
+.density.amber .d-low{color:#4a2e14;opacity:.6}
+.density.danger .d-full{color:#f87171;text-shadow:0 0 6px rgba(248,113,113,.5)}
+.density.danger .d-mid{color:#dc2626;opacity:.6}
+.density.danger .d-low{color:#4a1414;opacity:.6}
+
+.mode-row{display:flex;gap:7px;margin-bottom:10px}
+.mode-btn{flex:1;padding:7px 0;border-radius:7px;background:rgba(255,255,255,.04);border:0.5px solid rgba(255,255,255,.09);color:#64748b;font-size:11px;font-weight:500;cursor:pointer;transition:all .15s}
+.mode-btn.active{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.32);color:#38bdf8}
+.sp-row{display:flex;align-items:center;gap:8px;margin:6px 0 8px}
+.sp-btn{width:30px;height:30px;border-radius:7px;background:rgba(255,255,255,.05);border:0.5px solid rgba(255,255,255,.1);color:#f1f5f9;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.sp-btn:hover{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.3);color:#38bdf8}
+.sp-num{flex:1;text-align:center;font-size:22px;font-weight:500;color:#38bdf8}
+.sp-num small{font-size:12px;font-weight:400;color:#64748b}
+
+.bio-label{font-size:10px;font-weight:500;color:#64748b;letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px;display:flex;align-items:center;gap:4px}
+.bio-row{display:flex;gap:7px;margin-bottom:8px}
+.bio-chip{flex:1;text-align:center;padding:6px 4px;border-radius:7px;font-size:11px;font-weight:500;transition:all .3s}
+.bio-on{background:rgba(251,146,60,.1);color:#fb923c;border:0.5px solid rgba(251,146,60,.28)}
+.bio-on.danger{background:rgba(226,75,74,.16);color:#f87171;border-color:rgba(226,75,74,.45);animation:pulse-danger 1.4s ease-in-out infinite}
+.bio-off{background:rgba(56,189,248,.09);color:#38bdf8;border:0.5px solid rgba(56,189,248,.24)}
+.bio-danger{background:rgba(226,75,74,.08);border:0.5px solid rgba(226,75,74,.22);border-radius:7px;padding:6px 10px;font-size:10px;color:#e24b4a;text-align:center}
+
+.comp-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:7px;font-size:12px;font-weight:500;margin-bottom:8px;transition:all .3s}
+.comp-on{background:rgba(56,189,248,.1);color:#38bdf8;border:0.5px solid rgba(56,189,248,.28)}
+.comp-on.danger{background:rgba(226,75,74,.14);color:#f87171;border:0.5px solid rgba(226,75,74,.4)}
+.comp-dot{width:7px;height:7px;border-radius:50%;animation:pdot 1.2s ease-in-out infinite}
+
+.cfg-table,.hw-table{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}
+.cfg-table th,.hw-table th{color:#64748b;font-weight:500;font-size:10px;text-align:left;padding:0 6px 7px;border-bottom:0.5px solid rgba(255,255,255,.07);letter-spacing:.04em;text-transform:uppercase}
+.cfg-table td,.hw-table td{padding:7px 6px;border-bottom:0.5px solid rgba(255,255,255,.05);color:#94a3b8;vertical-align:middle}
+.cfg-table tr:last-child td,.hw-table tr:last-child td{border-bottom:none}
+.cfg-table tr:hover td,.hw-table tr:hover td{background:rgba(255,255,255,.025)}
+.var-tag{background:rgba(255,255,255,.06);border:0.5px solid rgba(255,255,255,.1);border-radius:4px;padding:2px 5px;font-family:var(--font-mono,'monospace');font-size:10px;color:#a78bfa;white-space:nowrap}
+.val-tag{font-weight:500;color:#38bdf8}
+.gpio{background:rgba(255,255,255,.06);border:0.5px solid rgba(255,255,255,.1);border-radius:4px;padding:2px 5px;font-family:var(--font-mono,'monospace');font-size:10px;color:#64748b;white-space:nowrap}
+.conn-badge{padding:2px 7px;border-radius:4px;font-size:10px;font-weight:500;white-space:nowrap}
+.cb-gpio{background:rgba(56,189,248,.08);color:#38bdf8;border:0.5px solid rgba(56,189,248,.22)}
+.cb-i2c{background:rgba(167,139,250,.1);color:#a78bfa;border:0.5px solid rgba(167,139,250,.25)}
+.cb-net{background:rgba(52,211,153,.1);color:#34d399;border:0.5px solid rgba(52,211,153,.25)}
+.hw-st{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500}
+.hd-blue{color:#38bdf8}.hd-amber{color:#fb923c}
+.hd{width:6px;height:6px;border-radius:50%;animation:pdot 2s ease-in-out infinite;flex-shrink:0}
+.hd.b{background:#38bdf8}.hd.o{background:#fb923c}
+
+.mqtt-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+.logbox{background:#080a0f;border:0.5px solid rgba(255,255,255,.06);border-radius:8px;padding:8px 10px;font-family:var(--font-mono,'monospace');font-size:11px;line-height:1.8;min-height:130px;max-height:200px;overflow-y:auto}
+.lt{color:#4b5563}.lp{color:#38bdf8}.ls{color:#a78bfa}.la{color:#fbbf24}.lv{color:#f1f5f9}.lg{color:#34d399}.lh{color:#5dcaa5}.le{color:#a78bfa}.lar{color:#4b5563}
+.l-alarm{color:#f87171;font-weight:500}
+.l-alarmrow{background:rgba(226,75,74,.08);border-left:2px solid #e24b4a;padding-left:6px;border-radius:0 4px 4px 0}
+#lcur{display:inline-block;width:6px;height:11px;background:#34d399;animation:blink .9s step-end infinite;vertical-align:text-bottom}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.alarm-strip{background:rgba(226,75,74,.12);border:0.5px solid rgba(226,75,74,.4);border-radius:8px;padding:9px 12px;font-size:12px;color:#f87171;display:flex;align-items:center;gap:7px;box-shadow:0 0 14px rgba(226,75,74,.2);animation:pulse-danger 1.4s ease-in-out infinite}
+</style>
+
+<div class="shell">
+  <div class="sidebar" role="navigation" aria-label="Navegación principal">
+    <div class="ni active" title="Inicio (página actual)" aria-current="page" aria-label="Inicio, página actual"><i class="ti ti-home" aria-hidden="true"></i></div>
+    <div class="ni" title="Dashboard" aria-label="Dashboard" onclick="switchNav(this)"><i class="ti ti-chart-bar" aria-hidden="true"></i></div>
+    <div class="nsep"></div>
+    <div class="ni" title="Configuración ESP32" aria-label="Configuración ESP32" onclick="switchNav(this)"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i></div>
+    <div class="ni" title="Hardware" aria-label="Hardware" onclick="switchNav(this)"><i class="ti ti-cpu" aria-hidden="true"></i></div>
+    <div class="ni" title="Telemetría" aria-label="Telemetría" onclick="switchNav(this)"><i class="ti ti-antenna" aria-hidden="true"></i></div>
+    <div class="nsep"></div>
+    <div class="ni" title="Cumplimiento HACCP" aria-label="Cumplimiento HACCP" onclick="switchNav(this)"><i class="ti ti-clipboard-check" aria-hidden="true"></i></div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="dot-pulse danger" id="top-dot"></span>
+      <div>
+        <div class="tb-title">Sistema de Monitoreo Psicrométrico y Control de Cadena de Frío — Leche Caprina Tumbes v2.6</div>
+        <div class="tb-sub">Conservación de matrices lácteas avanzadas · Ingeniería Agroindustrial IoT</div>
+      </div>
+      <div class="tb-spacer"></div>
+      <span class="pill pill-green">Online</span>
+      <span class="pill pill-blue">MQTT TLS activo</span>
+      <span class="pill pill-danger" id="haccp-badge"><i class="ti ti-alert-triangle" style="font-size:11px" aria-hidden="true"></i> HACCP desviado</span>
+    </div>
+
+    <div class="content">
+
+      <!-- HERO -->
+      <div class="hero danger" id="hero-box">
+        <div class="hero-icon danger" id="hero-icon"><i class="ti ti-flame" aria-hidden="true"></i></div>
+        <div class="hero-body">
+          <p class="danger" id="hero-title">Alerta crítica — MAT_RAW supera el límite de histéresis (4.5°C)</p>
+          <p>Riesgo de proliferación de bacterias psicrótrofas · acción correctiva en curso</p>
+        </div>
+        <div class="ts-row"><i class="ti ti-clock" style="font-size:12px" aria-hidden="true"></i><span id="ts-label">Actualizado hace: 0s</span></div>
+      </div>
+
+      <!-- HACCP indicators strip -->
+      <div class="haccp-strip">
+        <div class="haccp-card danger" id="haccp-card-1">
+          <div class="haccp-label"><i class="ti ti-clipboard-check" style="font-size:12px" aria-hidden="true"></i> Cumplimiento HACCP</div>
+          <div class="haccp-val danger" id="haccp-status">🚨 Desviado</div>
+          <div class="haccp-sub">PCC-1 · matriz láctea caprina</div>
+        </div>
+        <div class="haccp-card">
+          <div class="haccp-label"><i class="ti ti-droplet" style="font-size:12px" aria-hidden="true"></i> Punto de rocío</div>
+          <div class="haccp-val teal" id="dewpoint-val">-0.4 °C</div>
+          <div class="haccp-sub">Sin condensación en tanque</div>
+        </div>
+        <div class="haccp-card">
+          <div class="haccp-label"><i class="ti ti-gauge" style="font-size:12px" aria-hidden="true"></i> Índice de estabilidad</div>
+          <div class="haccp-val warn" id="stability-val">87.3 %</div>
+          <div class="haccp-sub">Eficiencia térmica reológica</div>
+        </div>
+        <div class="haccp-card">
+          <div class="haccp-label"><i class="ti ti-map-pin" style="font-size:12px" aria-hidden="true"></i> Zona / Origen</div>
+          <div class="haccp-val" style="color:#a78bfa;font-size:14px">Tumbes — Bosque Seco</div>
+          <div class="haccp-sub">Trazabilidad MQTT/TLS activa</div>
+        </div>
+      </div>
+
+      <!-- ALARM STRIP -->
+      <div class="alarm-strip" id="alarm-strip">
+        <i class="ti ti-alert-triangle" style="font-size:16px;color:#f87171" aria-hidden="true"></i>
+        <strong>🚨 Alerta crítica activa</strong> — varianza térmica excesiva. Riesgo de proliferación de bacterias psicrótrofas. Notificación enviada al supervisor de planta.
+      </div>
+
+      <!-- ROW 1: Monitoreo + Setpoint -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-chart-line" aria-hidden="true"></i> Monitoreo psicrométrico — tanque de leche caprina</div>
+
+          <div style="margin-bottom:13px">
+            <div class="m-label">Temperatura de la matriz láctea (MAT_RAW)</div>
+            <div class="m-val danger" id="tv">🔥 5.8 <span style="font-size:13px;color:#64748b">°C</span></div>
+            <div class="range-labels"><span>0°C</span><span>4.5°C</span><span>10°C</span></div>
+            <div class="bar-track" style="position:relative">
+              <div class="bar-fill bar-danger" id="tb" style="width:58%"></div>
+              <div style="position:absolute;top:0;left:45%;width:1px;height:100%;background:rgba(255,255,255,.4)"></div>
+            </div>
+            <div class="density danger" id="tdens">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒▒▒▒▒▒▒░░░░░░░░░░░░</div>
+            <div class="m-sub danger" id="temp-trend">🔺 Tendencia: subiendo — fuera de rango seguro</div>
+          </div>
+
+          <div style="margin-bottom:13px">
+            <div class="m-label">Humedad relativa de cámara</div>
+            <div class="m-val amber" id="hv">66 <span style="font-size:13px;color:#64748b">%</span></div>
+            <div class="range-labels"><span>40%</span><span>65%</span><span>90%</span></div>
+            <div class="bar-track">
+              <div class="bar-fill bar-amber" id="hb" style="width:52%"></div>
+            </div>
+            <div class="density amber" id="hdens">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒▒▒▒▒▒▒▒▒░░░░░░░░░░░░░░</div>
+            <div class="m-sub">Condición de cámara: óptima</div>
+          </div>
+
+          <div>
+            <div class="m-label">Punto de rocío (DEW_POINT) — cálculo dinámico</div>
+            <div class="m-val teal" id="dew-display">-0.4 <span style="font-size:13px;color:#64748b">°C</span></div>
+            <div class="m-sub">ΔT respecto a matriz: <span id="dew-delta">6.2°C</span> · sin riesgo de condensación en tanque</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-target" aria-hidden="true"></i> Control SET_TEMP — matriz caprina</div>
+          <div class="mode-row">
+            <button class="mode-btn active" id="btn-auto" onclick="setMode('auto')">Automático</button>
+            <button class="mode-btn" id="btn-manual" onclick="setMode('manual')">Manual</button>
+          </div>
+          <div class="m-label">SET_TEMP — temperatura objetivo</div>
+          <div class="sp-row">
+            <button class="sp-btn" onclick="adjSP(-0.5)" aria-label="Reducir setpoint">−</button>
+            <div class="sp-num" id="spd">4.0 <small>°C</small></div>
+            <button class="sp-btn" onclick="adjSP(0.5)" aria-label="Aumentar setpoint">+</button>
+          </div>
+
+          <div class="bio-label"><i class="ti ti-dna-2" style="font-size:12px" aria-hidden="true"></i> HYST_RNG ± 0.5°C — límites de conservación biológica</div>
+          <div class="bio-row">
+            <div class="bio-chip bio-on danger" id="bio-relayon">🔴 RELAY_ON &gt; <span id="bon">4.5</span>°C — ACTIVO</div>
+            <div class="bio-chip bio-off"><i class="ti ti-snowflake" style="font-size:11px" aria-hidden="true"></i> RELAY_OFF &lt; <span id="boff">3.5</span>°C</div>
+          </div>
+          <div class="bio-danger">
+            <i class="ti ti-alert-hexagon" style="font-size:11px" aria-hidden="true"></i>
+            RELAY_ON: mitigación bacterias psicrótrofas · RELAY_OFF: previene congelamiento de la masa
+          </div>
+
+          <div style="margin-top:10px" class="comp-badge comp-on danger" id="comp-badge">
+            <span class="comp-dot" id="comp-dot" style="background:#f87171"></span>
+            <span id="comp-lbl">🔥 Compresor ON — mitigando carga psicrótrofa (máx. ciclo)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 2: Configuration Matrix -->
+      <div class="card">
+        <div class="card-title"><i class="ti ti-settings-2" aria-hidden="true"></i> Configuración de variables críticas (matriz interna ESP32)</div>
+        <table class="cfg-table">
+          <thead><tr>
+            <th style="width:22%">Parámetro</th>
+            <th style="width:14%">Variable</th>
+            <th style="width:16%">Valor</th>
+            <th style="width:48%">Justificación HACCP</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td style="color:#f1f5f9">Producto protegido</td>
+              <td><span class="var-tag">MAT_RAW</span></td>
+              <td class="val-tag">Mezcla láctea caprina probiótica</td>
+              <td style="font-size:10px">Base funcional del Bosque Seco — sensible a la acidez</td>
+            </tr>
+            <tr>
+              <td style="color:#f1f5f9">Temperatura objetivo</td>
+              <td><span class="var-tag">SET_TEMP</span></td>
+              <td class="val-tag">4.0 °C</td>
+              <td style="font-size:10px">Límite crítico industrial para detener el crecimiento bacteriano</td>
+            </tr>
+            <tr>
+              <td style="color:#f1f5f9">Histéresis de seguridad</td>
+              <td><span class="var-tag">HYST_RNG</span></td>
+              <td class="val-tag">± 0.5 °C</td>
+              <td style="font-size:10px">Margen estricto para evitar fluctuaciones y daño reológico</td>
+            </tr>
+            <tr>
+              <td style="color:#f1f5f9">Umbral de activación</td>
+              <td><span class="var-tag">RELAY_ON</span></td>
+              <td class="val-tag">&gt; 4.5 °C</td>
+              <td style="font-size:10px">Activación del compresor — mitigación de bacterias psicrótrofas</td>
+            </tr>
+            <tr>
+              <td style="color:#f1f5f9">Umbral de apagado</td>
+              <td><span class="var-tag">RELAY_OFF</span></td>
+              <td class="val-tag">&lt; 3.5 °C</td>
+              <td style="font-size:10px">Desconexión por seguridad — evita congelamiento de la masa</td>
+            </tr>
+            <tr>
+              <td style="color:#f1f5f9">Monitoreo psicrométrico</td>
+              <td><span class="var-tag">DEW_POINT</span></td>
+              <td class="val-tag">Cálculo dinámico</td>
+              <td style="font-size:10px">Control del punto de rocío — evita condensación en tanques</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ROW 3: Hardware -->
+      <div class="card">
+        <div class="card-title"><i class="ti ti-cpu" aria-hidden="true"></i> Diagnóstico de instrumentación</div>
+        <table class="hw-table">
+          <thead><tr>
+            <th style="width:28%">Instrumento</th>
+            <th style="width:16%">GPIO</th>
+            <th style="width:22%">Conexión</th>
+            <th style="width:18%">Estado</th>
+            <th style="width:16%">Función PCC</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td style="color:#f1f5f9">ESP32 WiFi</td>
+              <td><span class="gpio">Interno</span></td>
+              <td><span class="conn-badge cb-net">Red local</span></td>
+              <td><span class="hw-st hd-blue"><span class="hd b"></span>Online</span></td>
+              <td style="font-size:10px;color:#64748b">Gateway datos</td>
+            </tr>
+            <tr>
+              <td style="color:#f1f5f9">Sensor DHT22</td>
+              <td><span class="gpio">GPIO4</span></td>
+              <td><span class="conn-badge cb-gpio">GPIO directo</span></td>
+              <td><span class="hw-st hd-blue"><span class="hd b"></span>Online</span></td>
+              <td style="font-size:10px;color:#64748b">PCC-1 T/HR</td>
+            </tr>
+            <tr>
+              <td style="color:#f1f5f9">Relay actuador</td>
+              <td><span class="gpio">GPIO5</span></td>
+              <td><span class="conn-badge cb-gpio">GPIO directo</span></td>
+              <td><span class="hw-st hd-amber"><span class="hd o"></span>Activo</span></td>
+              <td style="font-size:10px;color:#64748b">Control compresor</td>
+            </tr>
+            <tr>
+              <td style="color:#f1f5f9">Panel LCD I2C</td>
+              <td><span class="gpio">GPIO21/22</span></td>
+              <td><span class="conn-badge cb-i2c">I2C bus</span></td>
+              <td><span class="hw-st hd-blue"><span class="hd b"></span>Online</span></td>
+              <td style="font-size:10px;color:#64748b">Visualización local</td>
+            </tr>
+            <tr>
+              <td style="color:#f1f5f9">LED indicador</td>
+              <td><span class="gpio">GPIO2</span></td>
+              <td><span class="conn-badge cb-gpio">GPIO directo</span></td>
+              <td><span class="hw-st hd-blue"><span class="hd b"></span>Online</span></td>
+              <td style="font-size:10px;color:#64748b">Señal de estado</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- MQTT -->
+      <div class="card">
+        <div class="card-title"><i class="ti ti-antenna" aria-hidden="true"></i> Consola de auditoría y telemetría MQTT — Cadena Caprina Tumbes</div>
+        <div class="mqtt-pills">
+          <span class="pill" style="background:rgba(255,255,255,.05);color:#64748b;border-color:rgba(255,255,255,.1);font-family:monospace">broker.hivemq.com:8883 (TLS)</span>
+          <span class="pill pill-green">● Conectado</span>
+          <span class="pill pill-blue">15 ms</span>
+          <span class="pill pill-purple">Cifrado TLS</span>
+        </div>
+        <div class="logbox" id="logbox" role="log" aria-live="polite" aria-label="Registro de auditoría de telemetría MQTT"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+let sp=4.0, mode='auto', compOn=true, temp=5.8, hum=66;
+let tsSeconds=0;
+
+function switchNav(el){
+  document.querySelectorAll('.ni').forEach(n=>{
+    n.classList.remove('active');
+    n.removeAttribute('aria-current');
+  });
+  el.classList.add('active');
+  el.setAttribute('aria-current','page');
+}
+
+function setMode(m){
+  mode=m;
+  document.getElementById('btn-auto').classList.toggle('active',m==='auto');
+  document.getElementById('btn-manual').classList.toggle('active',m==='manual');
+}
+
+function adjSP(d){
+  sp=Math.round((sp+d)*10)/10;
+  sp=Math.max(-5,Math.min(15,sp));
+  document.getElementById('spd').innerHTML=sp.toFixed(1)+' <small>°C</small>';
+  document.getElementById('bon').textContent=(sp+0.5).toFixed(1);
+  document.getElementById('boff').textContent=(sp-0.5).toFixed(1);
+}
+
+function dewPoint(T,RH){
+  const a=17.27, b=237.7;
+  const alpha=((a*T)/(b+T))+Math.log(RH/100);
+  return (b*alpha)/(a-alpha);
+}
+
+function densityBar(pct){
+  const total=44;
+  const full=Math.round(total*pct*0.55);
+  const mid=Math.round(total*pct*0.25);
+  const low=total-full-mid;
+  return `<span class="d-full">${'▓'.repeat(Math.max(0,full))}</span><span class="d-mid">${'▒'.repeat(Math.max(0,mid))}</span><span class="d-low">${'░'.repeat(Math.max(0,low))}</span>`;
+}
+
+setInterval(()=>{
+  tsSeconds++;
+  document.getElementById('ts-label').textContent='Actualizado hace: '+tsSeconds+'s';
+},1000);
+
+setInterval(()=>{
+  const prev=temp;
+  temp=Math.round((temp+(Math.random()-.35)*.4)*10)/10;
+  temp=Math.max(2,Math.min(9,temp));
+  hum=Math.round(hum+(Math.random()-.45)*2);
+  hum=Math.max(40,Math.min(90,hum));
+
+  const isDanger=temp>sp+1.0;
+
+  // Temp value
+  const tvEl=document.getElementById('tv');
+  tvEl.innerHTML=(isDanger?'🔥 ':'')+temp.toFixed(1)+' <span style="font-size:13px;color:#64748b">°C</span>';
+  tvEl.className='m-val '+(isDanger?'danger':'blue');
+
+  // Temp bar
+  const tPct=temp/10;
+  const tb=document.getElementById('tb');
+  tb.style.width=Math.round(tPct*100)+'%';
+  tb.className='bar-fill '+(isDanger?'bar-danger':'bar-blue');
+  document.getElementById('tdens').outerHTML=`<div class="density ${isDanger?'danger':''}" id="tdens">${densityBar(tPct)}</div>`;
+
+  // Trend
+  const trendEl=document.getElementById('temp-trend');
+  const trendTxt=temp>prev+.1?'🔺 Tendencia: subiendo':temp<prev-.1?'🔻 Tendencia: bajando':'Tendencia: estable';
+  trendEl.textContent=trendTxt+(isDanger?' — fuera de rango seguro':'');
+  trendEl.className='m-sub'+(isDanger?' danger':'');
+
+  // Humidity
+  document.getElementById('hv').innerHTML=hum+' <span style="font-size:13px;color:#64748b">%</span>';
+  const hPct=(hum-40)/(90-40);
+  document.getElementById('hb').style.width=Math.round(hPct*100)+'%';
+  document.getElementById('hdens').outerHTML=`<div class="density amber" id="hdens">${densityBar(hPct)}</div>`;
+
+  // Dew point
+  const td=dewPoint(temp,hum);
+  document.getElementById('dewpoint-val').textContent=td.toFixed(1)+' °C';
+  document.getElementById('dew-display').innerHTML=td.toFixed(1)+' <span style="font-size:13px;color:#64748b">°C</span>';
+  document.getElementById('dew-delta').textContent=(temp-td).toFixed(1)+'°C';
+
+  // Stability
+  const stability=isDanger?Math.max(75,Math.min(89,87.3+(Math.random()-.5)*3)):Math.max(90,Math.min(99,94.2+(Math.random()-.5)*2));
+  const stEl=document.getElementById('stability-val');
+  stEl.textContent=stability.toFixed(1)+' %';
+  stEl.className='haccp-val'+(isDanger?' warn':'');
+
+  // HACCP badges + hero + alarm strip
+  const haccpBadge=document.getElementById('haccp-badge');
+  const haccpCard=document.getElementById('haccp-card-1');
+  const haccpStatus=document.getElementById('haccp-status');
+  const heroBox=document.getElementById('hero-box');
+  const heroIcon=document.getElementById('hero-icon');
+  const heroTitle=document.getElementById('hero-title');
+  const alarmStrip=document.getElementById('alarm-strip');
+  const topDot=document.getElementById('top-dot');
+  const compBadge=document.getElementById('comp-badge');
+  const compDot=document.getElementById('comp-dot');
+  const compLbl=document.getElementById('comp-lbl');
+  const relayOn=document.getElementById('bio-relayon');
+
+  if(isDanger){
+    haccpBadge.className='pill pill-danger';
+    haccpBadge.innerHTML='<i class="ti ti-alert-triangle" style="font-size:11px" aria-hidden="true"></i> HACCP desviado';
+    haccpCard.classList.add('danger');
+    haccpStatus.className='haccp-val danger';
+    haccpStatus.textContent='🚨 Desviado';
+    heroBox.classList.add('danger');
+    heroIcon.classList.add('danger');
+    heroIcon.innerHTML='<i class="ti ti-flame" aria-hidden="true"></i>';
+    heroTitle.classList.add('danger');
+    heroTitle.textContent=`Alerta crítica — MAT_RAW (${temp.toFixed(1)}°C) supera el límite de histéresis (${(sp+0.5).toFixed(1)}°C)`;
+    alarmStrip.style.display='flex';
+    topDot.classList.add('danger');
+    compBadge.classList.add('danger');
+    compDot.style.background='#f87171';
+    compLbl.textContent='🔥 Compresor ON — mitigando carga psicrótrofa (máx. ciclo)';
+    relayOn.classList.add('danger');
+    relayOn.innerHTML=`🔴 RELAY_ON &gt; ${(sp+0.5).toFixed(1)}°C — ACTIVO`;
+  } else {
+    haccpBadge.className='pill pill-green';
+    haccpBadge.innerHTML='<i class="ti ti-shield-check" style="font-size:11px" aria-hidden="true"></i> HACCP OK';
+    haccpCard.classList.remove('danger');
+    haccpStatus.className='haccp-val';
+    haccpStatus.textContent='Conforme';
+    heroBox.classList.remove('danger');
+    heroIcon.classList.remove('danger');
+    heroIcon.innerHTML='<i class="ti ti-milk" aria-hidden="true"></i>';
+    heroTitle.classList.remove('danger');
+    heroTitle.textContent='Cadena de frío estable — MAT_RAW dentro de parámetros HACCP';
+    alarmStrip.style.display='none';
+    topDot.classList.remove('danger');
+    compBadge.classList.remove('danger');
+    compDot.style.background='#38bdf8';
+    compLbl.textContent='Compresor ON — mitigando carga psicrótrofa';
+    relayOn.classList.remove('danger');
+    relayOn.innerHTML=`<i class="ti ti-snowflake" style="font-size:11px" aria-hidden="true"></i> RELAY_ON &gt; ${(sp+0.5).toFixed(1)}°C`;
+  }
+
+  if(isDanger){
+    addLogLine({cls:'l-alarmrow',tag:'ALERTA_CRITICA',msg:`<span class="l-alarm">MAT_RAW ${temp.toFixed(1)}°C supera límite HYST_RNG — riesgo psicrótrofo. Notificación enviada al supervisor.</span>`});
+  }
+
+  tsSeconds=0;
+  document.getElementById('ts-label').textContent='Actualizado hace: 0s';
+},5000);
+
+const logDefs=[
+  {cls:'lp',tag:'PUBLISH',     msg:'cadenacaprina/sensor/temperatura <span class="lar">→</span> <span class="lv">"5.8"</span>'},
+  {cls:'lp',tag:'PUBLISH',     msg:'cadenacaprina/sensor/humedad     <span class="lar">→</span> <span class="lv">"66"</span>'},
+  {cls:'le',tag:'MQTT_BROKER', msg:'Encriptación TLS activa — canal seguro verificado.'},
+  {cls:'l-alarmrow',tag:'ALERTA_CRITICA', msg:'<span class="l-alarm">MAT_RAW 5.8°C supera HYST_RNG (4.5°C) — riesgo psicrótrofo.</span>'},
+  {cls:'ls',tag:'SUBSCRIBE',   msg:'cadenacaprina/control/SET_TEMP    <span class="lar">←</span> <span class="lv">"4.0"</span>'},
+  {cls:'la',tag:'ALGORITMO',   msg:'RELAY_ON activado — ciclo máximo de enfriamiento en curso.'},
+  {cls:'lg',tag:'HEARTBEAT',   msg:'Sistema operativo · uptime 00:14:32 · trazabilidad activa.'},
+];
+
+const box=document.getElementById('logbox');
+let li=0;
+let logLineObjs=[];
+
+function ts2(){
+  const d=new Date();
+  return d.toISOString().replace('T',' ').substring(0,19);
+}
+
+function addLogLine(l){
+  const pad='&nbsp;'.repeat(Math.max(0,11-l.tag.length));
+  const row=document.createElement('div');
+  if(l.cls==='l-alarmrow') row.className='l-alarmrow';
+  row.innerHTML=`<span class="lt">[${ts2()}]</span> <span class="${l.cls==='l-alarmrow'?'l-alarm':l.cls}">[${l.tag}]${pad}</span> ${l.msg}`;
+  logLineObjs.push(row);
+  while(logLineObjs.length>12) logLineObjs.shift();
+  box.innerHTML='';
+  logLineObjs.forEach(r=>box.appendChild(r.cloneNode(true)));
+  const c=document.createElement('span');c.id='lcur';box.appendChild(c);
+  box.scrollTop=box.scrollHeight;
+}
+
+logDefs.forEach((l,i)=>setTimeout(()=>addLogLine(l),i*400));
+setTimeout(()=>setInterval(()=>{
+  if(li>=logDefs.length) li=2;
+  addLogLine(logDefs[li++]);
+},3200), logDefs.length*400+200);
+</script>
